@@ -174,7 +174,7 @@ const thanksPage = `
   <section class="slide thanks-slide" data-kind="thanks" data-index="${LAST_PAGE}" data-accent="${THANKS_ACCENT}" data-active="false">
     <div class="thanks-inner">
       <span class="thanks-kicker">THE END · 2014 — 2020</span>
-      <h1 class="thanks-title">谢谢大家</h1>
+      <h1 class="thanks-title">谢谢↗你们~</h1>
       <p class="thanks-sub">六首电子音乐 · 分享完毕</p>
       <span class="thanks-rule" aria-hidden="true"></span>
       <p class="thanks-note">愿每一次 Drop，都刚好落在你需要的时刻。</p>
