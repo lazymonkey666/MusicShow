@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>电子 · 六首</title>
+  <title>电子音乐介绍 - Powered by Wu,Sun</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { background: #000; }
@@ -57,22 +57,27 @@
 
     audio { display: none; }
 
+    /* 进度条独占第二行，整条可点区域加高，滑块加大方便拖 */
     .progress-bar {
-      flex: 1;
+      flex: 1 0 100%;
+      order: 2;
       display: flex;
       align-items: center;
       gap: 12px;
+      width: 100%;
+      min-height: 26px;
       color: rgba(255,255,255,0.7);
       font-size: 13px;
       font-variant-numeric: tabular-nums;
     }
+    .custom-controls > :not(.progress-bar) { order: 1; }
 
     input[type="range"] {
       flex: 1;
       -webkit-appearance: none;
       appearance: none;
-      height: 4px;
-      border-radius: 2px;
+      height: 8px;
+      border-radius: 4px;
       background: linear-gradient(to right, #ffffff50 0%, #ffffff50 0%, #55555550 0%, #55555550 100%);
       outline: none;
       transition: background 0.2s;
@@ -81,8 +86,8 @@
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 14px;
-      height: 14px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       background: #fff;
       box-shadow: 0 2px 8px rgba(0,0,0,0.2);
@@ -90,7 +95,7 @@
     }
     input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
     input[type="range"]::-moz-range-thumb {
-      width: 14px; height: 14px; border-radius: 50%;
+      width: 20px; height: 20px; border-radius: 50%;
       background: #fff; border: none;
       box-shadow: 0 2px 8px rgba(0,0,0,0.4); cursor: pointer;
     }
@@ -104,8 +109,10 @@
       width: 70%;
       max-width: 600px;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 16px;
+      justify-content: center;
+      gap: 10px 16px;
       padding: 12px 20px;
       background: rgba(255, 255, 255, 0.08);
       backdrop-filter: blur(20px);
@@ -122,7 +129,18 @@
     }
     .ctrl-btn:hover { background: rgba(255,255,255,0.15); }
     .ctrl-btn:active { transform: scale(0.92); }
-    .time-display { min-width: 70px; text-align: center; letter-spacing: 0.5px; }
+    .time-display { min-width: 70px; flex: none; text-align: center; letter-spacing: 0.5px; white-space: nowrap; }
+
+    /* 控制条两侧的上下翻页 */
+    .deck-pager { display: flex; align-items: center; gap: 2px; flex: none; }
+    .page-count {
+      min-width: 46px; text-align: center;
+      font-size: 12px; letter-spacing: 0.06em;
+      color: rgba(255,255,255,0.62);
+      font-variant-numeric: tabular-nums;
+    }
+    .ctrl-btn .ico { width: 18px; height: 18px; }
+    .deck-pager .ctrl-btn { width: 32px; height: 32px; }
   </style>
   <link rel="stylesheet" href="src/deck.css">
 </head>
@@ -131,6 +149,16 @@
   <main class="deck" id="deck"></main>
 
   <div class="custom-controls">
+    <div class="deck-pager" aria-label="上下翻页" data-pager>
+      <button class="ctrl-btn" id="pageUpBtn" data-step="-1" title="上一页（↑）" aria-label="上一页">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>
+      </button>
+      <span class="page-count" id="pageCount">1 / 6</span>
+      <button class="ctrl-btn" id="pageDownBtn" data-step="1" title="下一页（↓）" aria-label="下一页">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg>
+      </button>
+    </div>
+
     <button class="ctrl-btn" id="prevBtn" title="上一首" aria-label="上一首">
       <svg class="ico ctrl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5.5v13L8.5 12z" fill="currentColor" stroke="none"/><path d="M6 5v14"/></svg>
     </button>
@@ -153,6 +181,12 @@
     <button class="ctrl-btn" id="debugBtn" title="歌词诊断" aria-label="歌词诊断">
       <svg class="ico ctrl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
     </button>
+
+    <div class="deck-pager" aria-label="上下翻页">
+      <button class="ctrl-btn" data-step="1" title="下一页（↓）" aria-label="下一页">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg>
+      </button>
+    </div>
   </div>
 
   <pre id="debugBox" style="position:fixed;right:16px;bottom:96px;z-index:1000;max-width:460px;max-height:60vh;overflow:auto;display:none;margin:0;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.82);border:1px solid rgba(255,255,255,.25);color:#b6f2c0;font:11px/1.5 Consolas,monospace;white-space:pre-wrap;"></pre>

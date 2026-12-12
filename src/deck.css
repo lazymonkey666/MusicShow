@@ -504,8 +504,7 @@ body {
   filter: blur(12px);
 }
 
-/* 页码点：放在左栏文字下方（每一页都有一组），不压在歌词上 */
-.slide-idx {
+/* 页码点：放在左栏文字下方（每一页都有一组），不压在歌词上 */.slide-idx {
   display: flex;
   gap: 10px;
   align-items: center;
@@ -525,6 +524,72 @@ body {
 }
 .slide-idx button[aria-current="true"] {
   background: #fff;
+}
+
+/* 每一页右侧的上下翻页：上一页 / 页码 / 下一页 */
+.slide-pager {
+  position: absolute;
+  z-index: 6;
+  left: 40px;
+  bottom: 32px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(14px);
+}
+/* 曲目页放右边缘（避开左栏文字与右侧歌词），封面 / 尾页放在底部中央 */
+.slide-pager--side {
+  left: auto;
+  right: 30px;
+  bottom: 32px;
+}
+.pager-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.82);
+  cursor: pointer;
+  transition: background 0.25s, color 0.25s, transform 0.25s var(--ease);
+}
+.pager-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 30%, rgba(255, 255, 255, 0.1));
+  color: #fff;
+  transform: translateY(-1px);
+}
+.pager-btn:active:not(:disabled) {
+  transform: scale(0.9);
+}
+.pager-btn:disabled {
+  opacity: 0.24;
+  cursor: default;
+}
+.pager-ico {
+  width: 15px;
+  height: 15px;
+}
+.pager-count {
+  min-width: 58px;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.5);
+  font-variant-numeric: tabular-nums;
+}
+/* 封面 / 尾页居中摆放 */
+.cover-slide .slide-pager,
+.thanks-slide .slide-pager {
+  left: 50%;
+  bottom: 28px;
+  translate: -50% 0;
 }
 
 /* 统一图标尺寸：所有按钮共用 16px 线性图标 */
@@ -1152,15 +1217,24 @@ body {
   100% { opacity: 0; }
 }
 
-/* 封面页 / 尾页隐藏播放条 */
+/* 封面页 / 尾页隐藏播放条（但保留其中的上下翻页按钮） */
 .custom-controls {
   transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
 }
-body[data-page="home"] .custom-controls,
-body[data-page="thanks"] .custom-controls {
+body[data-page="home"] .custom-controls > *:not(.deck-pager),
+body[data-page="thanks"] .custom-controls > *:not(.deck-pager) {
   opacity: 0;
   pointer-events: none;
-  transform: translate(-50%, 26px);
+}
+body[data-page="home"] .custom-controls .deck-pager,
+body[data-page="thanks"] .custom-controls .deck-pager {
+  pointer-events: auto;
+}
+body[data-page="home"] .custom-controls,
+body[data-page="thanks"] .custom-controls {
+  width: auto;
+  gap: 8px;
+  padding: 6px 10px;
 }
 
 /* ===========================================================================
@@ -1243,7 +1317,6 @@ body[data-page="thanks"] .custom-controls {
   gap: 8px;
   margin-top: 12px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
   padding: 11px 22px;
   background: rgba(255, 255, 255, 0.04);
   color: rgba(255, 255, 255, 0.7);
@@ -1251,6 +1324,7 @@ body[data-page="thanks"] .custom-controls {
   font-size: 12px;
   letter-spacing: 0.12em;
   cursor: pointer;
+  border-radius: 999px;
   transition: background 0.3s, color 0.3s, border-color 0.3s, transform 0.3s var(--ease);
 }
 .thanks-back:hover {
@@ -1258,6 +1332,50 @@ body[data-page="thanks"] .custom-controls {
   color: #fff;
   border-color: rgba(255, 255, 255, 0.3);
   transform: translateY(-2px);
+}
+.thanks-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.thanks-actions .thanks-back {
+  margin-top: 12px;
+}
+/* 「再听一首」：尾页唯一的隐藏入口按钮，点了进隐藏页 */
+.thanks-secret {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 52%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: color-mix(in srgb, var(--accent) 68%, #fff);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 40%, transparent);
+  animation: secretPulse 3.2s ease-in-out infinite;
+  transition: background 0.3s, color 0.3s, border-color 0.3s, transform 0.3s var(--ease);
+}
+.thanks-secret .ico {
+  width: 12px;
+  height: 12px;
+}
+.thanks-secret:hover {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  color: #fff;
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+@keyframes secretPulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 34%, transparent); }
+  55% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent); }
 }
 .thanks-idx {
   margin-top: 14px;
@@ -1396,3 +1514,216 @@ body[data-page="thanks"] .custom-controls {
     animation: none;
   }
 }
+
+/* ===========================================================================
+   7. 隐藏环节（尾页解锁后才被创建的第七页）
+   ======================================================================== */
+.slide--hidden .copy {
+  gap: 18px;
+  justify-content: safe center;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.slide--hidden .copy::-webkit-scrollbar {
+  display: none;
+}
+.slide--hidden .copy-index {
+  -webkit-text-stroke-color: color-mix(in srgb, var(--accent) 62%, transparent);
+}
+.slide--hidden .copy-index em {
+  color: color-mix(in srgb, var(--accent) 65%, rgba(255, 255, 255, 0.45));
+}
+.slide--hidden .copy-title {
+  background: linear-gradient(180deg, #fff 22%, var(--accent) 132%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 16px 46px rgba(0, 0, 0, 0.45));
+}
+.copy-title-tail {
+  display: inline-block;
+  margin-left: 10px;
+  font-size: 0.32em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--accent) 72%, rgba(255, 255, 255, 0.6));
+  -webkit-text-fill-color: currentColor;
+  vertical-align: 0.24em;
+}
+.slide--hidden .copy-tag {
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: color-mix(in srgb, var(--accent) 78%, #fff);
+}
+.slide--hidden .copy-meta li {
+  border-color: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.slide--hidden .copy-note {
+  border-left-color: color-mix(in srgb, var(--accent) 48%, transparent);
+  color: color-mix(in srgb, var(--accent) 42%, rgba(255, 255, 255, 0.55));
+}
+
+/* 生成参数：默认收起，点开才看得到那一整段 prompt */
+.prompt-card {
+  align-self: flex-start;
+  width: min(100%, 620px);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  backdrop-filter: blur(8px);
+  padding: 0 16px;
+}
+.prompt-card summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 0;
+  cursor: pointer;
+  list-style: none;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--text-faint);
+  user-select: none;
+}
+.prompt-card summary::-webkit-details-marker {
+  display: none;
+}
+.prompt-card summary::after {
+  content: "+";
+  margin-left: auto;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--accent);
+}
+.prompt-card[open] summary::after {
+  content: "−";
+}
+.prompt-kicker {
+  color: var(--accent);
+  letter-spacing: 0.24em;
+}
+.prompt-hint {
+  letter-spacing: 0.08em;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.32);
+}
+.prompt-card p {
+  margin: 0 0 14px;
+  max-height: 26vh;
+  overflow: auto;
+  scrollbar-width: thin;
+  font: 12px/1.7 ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: 0;
+  color: rgba(255, 255, 255, 0.62);
+  white-space: pre-wrap;
+}
+
+.hidden-back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+  padding: 9px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: background 0.3s, color 0.3s, border-color 0.3s, transform 0.3s var(--ease);
+}
+.hidden-back:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: #fff;
+  transform: translateY(-2px);
+}
+.hidden-back .ico {
+  width: 14px;
+  height: 14px;
+}
+
+/* 解锁提示：只在被解锁的那一下出现 */
+.unlock-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 108px;
+  z-index: 1200;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  background: rgba(14, 12, 8, 0.72);
+  backdrop-filter: blur(16px);
+  color: color-mix(in srgb, var(--accent) 82%, #fff);
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  opacity: 0;
+  transform: translate(-50%, 14px);
+  pointer-events: none;
+  transition: opacity 0.4s var(--ease), transform 0.4s var(--ease);
+}
+.unlock-toast[data-show="true"] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* 矮屏：右侧歌词优先，把 prompt 卡片收起来 */@media (max-height: 1000px) {
+  .slide--hidden .copy {
+    gap: 12px;
+  }
+  .slide--hidden .copy-index {
+    font-size: clamp(52px, 6vw, 88px);
+  }
+  .slide--hidden .copy-title {
+    font-size: clamp(34px, 3.8vw, 60px);
+  }
+}
+
+@media (max-height: 900px) {
+  .slide--hidden .copy {
+    gap: 14px;
+  }
+  .slide--hidden .copy-desc-long {
+    font-size: clamp(14px, 1.05vw, 16px);
+    line-height: 1.6;
+  }
+}
+
+@media (min-width: 901px) and (max-height: 820px) {
+  .slide--hidden .prompt-card {
+    display: none;
+  }
+  .slide--hidden .copy {
+    gap: 13px;
+  }
+}
+
+@media (max-width: 900px) {
+  .slide--hidden .copy {
+    gap: 16px;
+    overflow: visible;
+  }
+  .prompt-card {
+    width: 100%;
+  }
+  .prompt-card p {
+    max-height: 40vh;
+  }
+
+  /* 窄屏：页内的翻页按钮挪到右下、抬起一点，避开底部控制条 */
+  .slide-pager {
+    left: auto;
+    right: 16px;
+    bottom: auto;
+    top: 16px;
+  }
+  .slide-pager--side {
+    right: 16px;
+    bottom: 96px;
+    top: auto;
+  }
+}
+

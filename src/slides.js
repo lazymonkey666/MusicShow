@@ -3,10 +3,11 @@
  *   0. 封面（3D 旋转专辑墙，无音乐）
  *   1-6. 六首曲目（讲解低音量 / 一键跳高潮）
  *   7. 谢谢大家
+ *   8. 隐藏环节（默认不存在：只有在尾页被解锁后才创建出来）
  *
  * 仍然保留「滚动翻页 + 切歌 + 歌词/背景联动」的结构。
  */
-import { TRACKS } from "./tracks.js";
+import { TRACKS, HIDDEN_TRACK, HIDDEN_PROMPT } from "./tracks.js";
 import { initPlayer } from "./main.js";
 import { initLeftBackground } from "./leftBg.js";
 
@@ -28,7 +29,10 @@ const ICONS = {
   bolt: '<path d="M13.2 2.5 4.8 13.2h5.6L10.8 21.5 19.2 10.8h-5.6z"/>',
   volume: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/>',
   back: '<path d="M4 4v6h6"/><path d="M20 12a8 8 0 1 1-2.3-5.7L4 10"/>',
-  pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>'
+  pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  up: '<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>',
+  down: '<path d="M12 5v14"/><path d="m6 13 6 6 6-6"/>',
+  dot: '<circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/>'
 };
 const icon = (name, cls = "ico") =>
   `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -38,6 +42,18 @@ const PAGES = [
   ...TRACKS.map((track) => ({ kind: "track", track, accent: track.accent })),
   { kind: "thanks", accent: THANKS_ACCENT }
 ];
+
+/* 每一页右侧的上下翻页按钮（内容由 slides.js 初始化后填进去） */
+const pager = (side = "") => `
+  <nav class="slide-pager${side ? ` slide-pager--${side}` : ""}" aria-label="上下翻页" data-pager>
+    <button type="button" class="pager-btn" data-step="-1" title="上一页（↑）" aria-label="上一页">
+      ${icon("up", "ico pager-ico")}
+    </button>
+    <span class="pager-count" data-pager-count>01 / 06</span>
+    <button type="button" class="pager-btn" data-step="1" title="下一页（↓）" aria-label="下一页">
+      ${icon("down", "ico pager-ico")}
+    </button>
+  </nav>`;
 
 const clock = (seconds) => {
   const value = Math.max(0, Math.round(seconds));
@@ -56,9 +72,9 @@ const orbitItems = TRACKS.map(
 const homePage = `
   <section class="slide cover-slide" data-kind="home" data-index="0" data-accent="${HOME_ACCENT}" data-active="true">
     <div class="cover-copy">
-      <div class="cover-kicker"><span></span> A SIX-TRACK SET · 电子音乐分享</div>
+      <div class="cover-kicker"><span></span> A SIX-TRACK SET · 电子音乐分享 Powered by Wu,Sun</div>
       <h1 class="cover-title">电子<span>·</span>六首</h1>
-      <p class="cover-lead">从 Melodic Trap 到国风 Future Bass，<br>六首曲子，六种把情绪推到顶点的方式。</p>
+      <p class="cover-lead">由Wu,Sun制作，从 Melodic Trap 到国风 Future Bass，<br>六首曲子，六种把情绪推到顶点的方式。</p>
       <div class="cover-actions">
         <button class="cover-start" type="button" data-go="1">开始聆听 ${icon("arrow")}</button>
         <span class="cover-hint"><i></i> 滚轮 / 空格 翻页</span>
@@ -80,6 +96,8 @@ const homePage = `
       </div>
       <div class="cover-stage-note">按风格与年代排序 · 2014 — 2020</div>
     </div>
+
+    ${pager()}
   </section>`;
 
 const trackPages = TRACKS.map(
@@ -147,6 +165,8 @@ const trackPages = TRACKS.map(
       <aside class="slide-side" aria-hidden="true">
         <b>${track.title}</b><span>${track.artist}</span><i></i><span>${pad(i + 1)} / ${pad(TOTAL)}</span>
       </aside>
+
+      ${pager("side")}
     </section>`
 ).join("");
 
@@ -158,9 +178,84 @@ const thanksPage = `
       <p class="thanks-sub">六首电子音乐 · 分享完毕</p>
       <span class="thanks-rule" aria-hidden="true"></span>
       <p class="thanks-note">愿每一次 Drop，都刚好落在你需要的时刻。</p>
-      <button class="thanks-back" type="button" data-go="0">${icon("back")} 回到封面</button>
+      <div class="thanks-actions">
+        <button class="thanks-back" type="button" data-go="0">${icon("back")} 回到封面</button>
+        <button class="thanks-secret" type="button" data-open-hidden title="再听一首">
+          ${icon("dot")} 再听一首
+        </button>
+      </div>
       <nav class="slide-idx thanks-idx" aria-label="页面导航"></nav>
     </div>
+
+    ${pager()}
+  </section>`;
+
+/* 隐藏环节：解锁后才插入 deck，任何前置页面都不出现它 */
+const hiddenPage = () => `
+  <section class="slide slide--track slide--hidden" data-kind="hidden" data-index="${LAST_PAGE + 1}" data-accent="${HIDDEN_TRACK.accent}" data-active="false">
+    <div class="copy">
+      <div class="copy-index">${pad(TOTAL + 1)}<em>/ ${pad(TOTAL + 1)} · 隐藏</em></div>
+      <div class="copy-tag">${HIDDEN_TRACK.tag}</div>
+      <h1 class="copy-title">${HIDDEN_TRACK.title}<span class="copy-title-tail">（${HIDDEN_TRACK.subtitle}）</span></h1>
+      <div class="copy-sub">
+        <div class="copy-artist">${HIDDEN_TRACK.artist}</div>
+        <div class="copy-album">${HIDDEN_TRACK.album}</div>
+      </div>
+      <div class="copy-desc">
+        <p class="copy-desc-short">${HIDDEN_TRACK.desc}</p>
+        <p class="copy-desc-long">${HIDDEN_TRACK.longDesc}</p>
+      </div>
+      <ul class="copy-meta">
+        <li><span>时长</span><b data-role="duration">--:--</b></li>
+        <li><span>风格</span><b>${HIDDEN_TRACK.style}</b></li>
+        <li><span>BPM</span><b>${HIDDEN_TRACK.bpm}</b></li>
+        <li><span>高潮</span><b>${clock(HIDDEN_TRACK.climax)}</b></li>
+      </ul>
+      <details class="prompt-card">
+        <summary><span class="prompt-kicker">PROMPT</span><span class="prompt-hint">这首曲子被这样描述出来</span></summary>
+        <p>${HIDDEN_PROMPT}</p>
+      </details>
+      <p class="copy-note">${HIDDEN_TRACK.note}</p>
+      <button class="hidden-back" type="button" data-go="${LAST_PAGE}">${icon("back")} 回到尾页</button>
+      <nav class="slide-idx" aria-label="隐藏曲目导航"></nav>
+    </div>
+
+    <div id="player">
+      <div class="album-panel">
+        <img class="album-square" src="${HIDDEN_TRACK.cover}" alt="${HIDDEN_TRACK.title} 封面">
+        <div class="song-info">
+          <div class="song-title">${HIDDEN_TRACK.title}</div>
+          <div class="song-detail">${HIDDEN_TRACK.artist}</div>
+          <div class="song-artist">${HIDDEN_TRACK.style}</div>
+        </div>
+      </div>
+
+      <div class="climax-flash" aria-hidden="true"></div>
+    </div>
+
+    <div class="climax-dock" data-climax-dock>
+      <div class="climax-head">
+        <span class="climax-orb" aria-hidden="true"></span>
+        <div class="climax-copy">
+          <span class="climax-kicker">高潮点 · CLIMAX <b>${clock(HIDDEN_TRACK.climax)}</b></span>
+          <span class="climax-state" data-climax-state data-mode="duck">讲解中 · 音量 ${Math.round(DUCK_VOLUME * 100)}%</span>
+        </div>
+      </div>
+      <div class="climax-actions">
+        <button class="climax-btn" type="button" data-climax-btn title="${HIDDEN_TRACK.climaxNote}（快捷键 C）">
+          ${icon("bolt")} 一键到高潮
+        </button>
+        <button class="climax-duck" type="button" data-duck-btn title="压低音量，继续讲解（快捷键 V）">
+          ${icon("volume")} 讲解
+        </button>
+      </div>
+    </div>
+
+    <aside class="slide-side" aria-hidden="true">
+      <b>${HIDDEN_TRACK.title}</b><span>${HIDDEN_TRACK.artist}</span><i></i><span>HIDDEN</span>
+    </aside>
+
+    ${pager("side")}
   </section>`;
 
 deck.innerHTML = homePage + trackPages + thanksPage;
@@ -172,8 +267,8 @@ const audio = player.audio;
 audio.volume = DUCK_VOLUME;
 
 /* ------------------------------------------------------------ 元素与状态 */
-const slides = Array.from(deck.querySelectorAll(".slide"));
-const navGroups = Array.from(deck.querySelectorAll(".slide-idx"));
+let slides = Array.from(deck.querySelectorAll(".slide"));
+let navGroups = [];
 const playBtn = document.getElementById("playBtn");
 const prevBtn = document.getElementById("prevBtn");
 const nextBtn = document.getElementById("nextBtn");
@@ -182,31 +277,38 @@ const currentTimeEl = document.getElementById("current-time");
 const totalTimeEl = document.getElementById("total-time");
 const climaxTick = document.getElementById("climaxTick");
 
-let currentTrack = -1;
+let currentTrackId = "";
 let volumeMode = "duck";
 let volumeRaf = 0;
 let climaxFlashTimer = 0;
 let trackIntroTimer = 0;
+let unlocked = false;
 
 const pageOf = (index) => PAGES[index] || PAGES[0];
-const isTrackPage = (index) => pageOf(index).kind === "track";
+const isTrackPage = (index) => Boolean(pageOf(index).track);
 
 /* ------------------------------------------------------------ 页码点 */
-navGroups.forEach((group) => {
-  PAGES.forEach((page, i) => {
-    const dot = document.createElement("button");
-    dot.type = "button";
-    dot.dataset.go = String(i);
-    dot.title =
-      page.kind === "home"
-        ? "封面"
-        : page.kind === "thanks"
-          ? "谢谢大家"
-          : `第 ${i} 首 · ${page.track.title}`;
-    dot.setAttribute("aria-current", i === 0 ? "true" : "false");
-    group.appendChild(dot);
+function navDotTitle(page, index) {
+  if (page.kind === "home") return "封面";
+  if (page.kind === "thanks") return "谢谢大家";
+  if (page.kind === "hidden") return "隐藏曲目";
+  return `第 ${index} 首 · ${page.track.title}`;
+}
+
+function buildNavDots() {
+  navGroups = Array.from(deck.querySelectorAll(".slide-idx"));
+  navGroups.forEach((group) => {
+    group.innerHTML = "";
+    PAGES.forEach((page, i) => {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.dataset.go = String(i);
+      dot.title = navDotTitle(page, i);
+      dot.setAttribute("aria-current", i === slider.index ? "true" : "false");
+      group.appendChild(dot);
+    });
   });
-});
+}
 
 function updateIndexUI(index) {
   navGroups.forEach((group) => {
@@ -217,6 +319,40 @@ function updateIndexUI(index) {
   const accent = pageOf(index).accent;
   document.documentElement.style.setProperty("--accent", accent);
   leftBg?.setColor(accent);
+}
+
+/* ------------------------------------------------------------ 上下翻页按钮
+   每一页右侧都有一组：上一页 / 当前页 / 下一页。
+   到第一页和最后一页时按钮变成禁用态，页码会随页数变化（解锁后变成 7 页）。
+   ------------------------------------------------------------ */
+function refreshPager(index) {
+  const total = slides.length;
+  slides.forEach((slide, i) => {
+    const nav = slide.querySelector("[data-pager]");
+    if (!nav) return;
+    const label = nav.querySelector("[data-pager-count]");
+    if (label) label.textContent = `${pad(i + 1)} / ${pad(total)}`;
+    nav.querySelectorAll("[data-step]").forEach((btn) => {
+      const step = Number(btn.dataset.step);
+      const target = i + step;
+      const off = target < 0 || target > total - 1;
+      btn.disabled = off;
+      btn.title = off
+        ? step < 0
+          ? "已经是第一页"
+          : "已经是最后一页"
+        : `${step < 0 ? "上一页" : "下一页"}（${step < 0 ? "↑" : "↓"}）· ${navDotTitle(pageOf(target), target)}`;
+    });
+  });
+  const pageNum = document.getElementById("pageCount");
+  if (pageNum) pageNum.textContent = `${index + 1} / ${total}`;
+  const pagerNav = document.querySelector(".custom-controls .deck-pager");
+  if (pagerNav) {
+    pagerNav.querySelectorAll("[data-step]").forEach((btn) => {
+      const target = index + Number(btn.dataset.step);
+      btn.disabled = target < 0 || target > total - 1;
+    });
+  }
 }
 
 /* ------------------------------------------------------------ 音量 */
@@ -289,33 +425,29 @@ function flashClimax() {
 /* ------------------------------------------------------------ 高潮点 */
 function updateClimaxTick() {
   if (!climaxTick) return;
-  const page = pageOf(slider.index);
-  if (
-    page.kind !== "track" ||
-    !Number.isFinite(audio.duration) ||
-    audio.duration <= 0
-  ) {
+  const track = pageOf(slider.index).track;
+  if (!track || !Number.isFinite(audio.duration) || audio.duration <= 0) {
     climaxTick.style.display = "none";
     return;
   }
   const pct = Math.max(
     0,
-    Math.min(100, (page.track.climax / audio.duration) * 100)
+    Math.min(100, (track.climax / audio.duration) * 100)
   );
   climaxTick.style.display = "block";
   climaxTick.style.left = `${pct}%`;
-  climaxTick.title = `高潮点 ${clock(page.track.climax)} · ${page.track.climaxNote}`;
+  climaxTick.title = `高潮点 ${clock(track.climax)} · ${track.climaxNote}`;
 }
 
 function jumpToClimax() {
-  const page = pageOf(slider.index);
-  if (page.kind !== "track") return;
+  const track = pageOf(slider.index).track;
+  if (!track) return;
 
   const seek = () => {
-    const duration = Number.isFinite(audio.duration) ? audio.duration : page.track.climax;
+    const duration = Number.isFinite(audio.duration) ? audio.duration : track.climax;
     audio.currentTime = Math.max(
       0,
-      Math.min(page.track.climax, Math.max(0, duration - 0.08))
+      Math.min(track.climax, Math.max(0, duration - 0.08))
     );
   };
 
@@ -328,18 +460,17 @@ function jumpToClimax() {
 }
 
 /* ------------------------------------------------------------ 切歌 */
-function markDuration(index) {
-  const badge = slides[index + 1]?.querySelector('[data-role="duration"]');
+function markDuration(pageIndex) {
+  const badge = slides[pageIndex]?.querySelector('[data-role="duration"]');
   if (!badge || !Number.isFinite(audio.duration)) return;
   badge.textContent = clock(audio.duration);
 }
 
-function switchTrack(index, { autoplay = false } = {}) {
-  if (!TRACKS[index]) return;
-  const track = TRACKS[index];
+function loadTrack(track, { autoplay = false } = {}) {
+  if (!track) return;
 
-  if (currentTrack !== index) {
-    currentTrack = index;
+  if (currentTrackId !== track.id) {
+    currentTrackId = track.id;
     player.setAlbum(track.cover);
     player.loadLyric(track.lrc);
     audio.src = track.src;
@@ -369,6 +500,7 @@ function startTrackIntro(index, isTrack) {
   if (!isTrack) return;
 
   const slide = slides[index];
+  if (!slide) return;
   slide.dataset.intro = "focus";
   trackIntroTimer = window.setTimeout(() => {
     if (slide.dataset.active === "true") slide.dataset.intro = "done";
@@ -379,8 +511,8 @@ function enterPage(index, { autoplay = false } = {}) {
   const page = pageOf(index);
   document.body.dataset.page = page.kind;
 
-  if (page.kind === "track") {
-    switchTrack(index - 1, { autoplay });
+  if (page.track) {
+    loadTrack(page.track, { autoplay });
   } else {
     audio.pause();
     setPlayIcon();
@@ -390,7 +522,7 @@ function enterPage(index, { autoplay = false } = {}) {
     updateClimaxTick();
     if (page.kind === "home") document.body.dataset.volume = "duck";
   }
-  startTrackIntro(index, page.kind === "track");
+  startTrackIntro(index, Boolean(page.track));
 }
 
 const slider = {
@@ -403,7 +535,7 @@ const slider = {
 
     const from = this.index;
     const wasPlaying = !audio.paused;
-    const fromTrack = pageOf(from).kind === "track";
+    const fromTrack = Boolean(pageOf(from).track);
 
     this.index = target;
     this.lockUntil = performance.now() + 650;
@@ -413,21 +545,119 @@ const slider = {
     });
     slides[target].scrollIntoView({ behavior: "smooth", block: "start" });
     updateIndexUI(target);
+    refreshPager(target);
 
     const shouldPlay =
       autoplay !== null
         ? autoplay
-        : wasPlaying && fromTrack && pageOf(target).kind === "track";
+        : wasPlaying && fromTrack && Boolean(pageOf(target).track);
     enterPage(target, { autoplay: shouldPlay });
   }
 };
 
+/* ------------------------------------------------------------ 隐藏环节
+   最后一页。解锁之前，它不存在于 DOM、PAGES 与任何导航里，
+   所以前面的封面、页码、文案都不会提到它。
+   入口：
+     · 在尾页敲下 shiguang / siguang
+     · 在尾页连点三下「谢谢大家」
+     · 地址栏加 ?hidden=1（演示时直接打开）
+   ------------------------------------------------------------ */
+const SECRET_WORDS = ["shiguang", "siguang"];
+let secretBuffer = "";
+let thanksClicks = 0;
+let thanksClickTimer = 0;
+
+function showUnlockToast(text) {
+  let el = document.querySelector(".unlock-toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.className = "unlock-toast";
+    el.setAttribute("aria-live", "polite");
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  requestAnimationFrame(() => {
+    el.dataset.show = "true";
+  });
+  window.clearTimeout(showUnlockToast.timer);
+  showUnlockToast.timer = window.setTimeout(() => {
+    delete el.dataset.show;
+  }, 2800);
+}
+
+function bumpThanksClicks() {
+  thanksClicks += 1;
+  window.clearTimeout(thanksClickTimer);
+  thanksClickTimer = window.setTimeout(() => {
+    thanksClicks = 0;
+  }, 900);
+  if (thanksClicks >= 3) {
+    thanksClicks = 0;
+    unlockHidden();
+  }
+}
+
+function unlockHidden({ jump = true, autoplay = true, silent = false } = {}) {
+  if (unlocked) return false;
+  unlocked = true;
+
+  /* 页面在这一刻才被创建，前面的 DOM 里从来没有它 */
+  deck.insertAdjacentHTML("beforeend", hiddenPage());
+  PAGES.push({
+    kind: "hidden",
+    track: HIDDEN_TRACK,
+    accent: HIDDEN_TRACK.accent
+  });
+  slides = Array.from(deck.querySelectorAll(".slide"));
+
+  const hiddenEl = slides[slides.length - 1];
+  const host = hiddenEl.querySelector("#player");
+  if (host) player.createStage(host);
+
+  buildNavDots();
+  refreshPager(slider.index);
+  updateDockStates();
+  updateIndexUI(slider.index);
+
+  if (!silent) showUnlockToast("隐藏曲目 · 已解锁");
+
+  if (jump) {
+    slider.goTo(slides.length - 1, { autoplay });
+    /* 解锁是主动动作，直接按“高潮”的音量开场，再闪一下强调色 */
+    goClimaxVolume();
+    window.setTimeout(flashClimax, 260);
+  }
+  return true;
+}
+
 /* ------------------------------------------------------------ 导航事件 */
 deck.addEventListener("click", (event) => {
+  const stepBtn = event.target.closest("[data-step]");
+  if (stepBtn) {
+    event.preventDefault();
+    if (stepBtn.disabled) return;
+    slider.goTo(slider.index + Number(stepBtn.dataset.step));
+    return;
+  }
+  if (event.target.closest("[data-open-hidden]")) {
+    event.preventDefault();
+    unlockHidden();
+    return;
+  }
   const goBtn = event.target.closest("[data-go]");
   if (goBtn) {
     event.preventDefault();
     slider.goTo(Number(goBtn.dataset.go));
+    return;
+  }
+  /* 尾页的“谢谢大家”被连点三下 —— 隐藏环节的第二个入口 */
+  if (
+    !unlocked &&
+    slider.index === LAST_PAGE &&
+    event.target.closest(".thanks-title")
+  ) {
+    bumpThanksClicks();
     return;
   }
   if (event.target.closest("[data-climax-btn]")) {
@@ -460,6 +690,21 @@ deck.addEventListener(
 );
 
 window.addEventListener("keydown", (e) => {
+  /* 尾页解锁词。放在最前面，键盘焦点落在滑杆上时也能被接住 */
+  if (!unlocked && slider.index === LAST_PAGE) {
+    const ch =
+      typeof e.key === "string" && e.key.length === 1 ? e.key.toLowerCase() : "";
+    if (/^[a-z]$/.test(ch)) {
+      secretBuffer = (secretBuffer + ch).slice(-16);
+      if (SECRET_WORDS.some((word) => secretBuffer.endsWith(word))) {
+        e.preventDefault();
+        secretBuffer = "";
+        unlockHidden();
+        return;
+      }
+    }
+  }
+
   if (["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
 
   const keyMap = {
@@ -523,6 +768,14 @@ playBtn?.addEventListener("click", () => {
   else audio.pause();
 });
 
+/* 控制条里的上下翻页（在 fixed 控制条里，不在 deck 内，单独绑） */
+document.querySelectorAll(".custom-controls [data-step]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (btn.disabled) return;
+    slider.goTo(slider.index + Number(btn.dataset.step));
+  });
+});
+
 nextBtn?.addEventListener("click", () => {
   if (slider.index >= slides.length - 1) return;
   slider.goTo(slider.index + 1);
@@ -546,7 +799,7 @@ audio.addEventListener("pause", () => {
   document.body.dataset.playing = "false";
 });
 audio.addEventListener("loadedmetadata", () => {
-  markDuration(currentTrack);
+  markDuration(slider.index);
   updateClimaxTick();
 });
 audio.addEventListener("durationchange", updateClimaxTick);
@@ -574,24 +827,29 @@ progressBar?.addEventListener("input", () => {
 audio.addEventListener("ended", () => {
   const next = slider.index + 1;
   if (next >= slides.length) return;
-  slider.goTo(next, { autoplay: pageOf(next).kind === "track" });
+  slider.goTo(next, { autoplay: Boolean(pageOf(next).track) });
 });
 
 /* ------------------------------------------------------------ 首屏 */
 document.body.dataset.page = "home";
 document.body.dataset.volume = "duck";
+buildNavDots();
+refreshPager(0);
 updateDockStates();
 updateIndexUI(0);
 setPlayIcon();
 
-/* 支持 ?start=3 直接打开第 3 首（便于演示 / 截图），?page=thanks 直接看尾页 */
+/* 支持 ?start=3 直接打开第 3 首（便于演示 / 截图），?page=thanks 直接看尾页，
+   ?hidden=1 直接打开隐藏环节（只在演示时用，页面上没有任何入口提示） */
 const params = new URLSearchParams(location.search);
 const startParam = Number(params.get("start")) || 0;
 let startPage = 0;
 if (params.get("page") === "thanks") startPage = LAST_PAGE;
 else if (startParam >= 1 && startParam <= TOTAL) startPage = startParam;
 
-if (startPage > 0) {
+if (params.get("hidden") === "1") {
+  unlockHidden({ jump: true, autoplay: false, silent: true });
+} else if (startPage > 0) {
   slides.forEach((s, i) => {
     s.dataset.active = i === startPage ? "true" : "false";
   });
@@ -649,12 +907,17 @@ window.__deck = {
   slider,
   TRACKS,
   PAGES,
+  HIDDEN_TRACK,
   jumpToClimax,
   duckForNarration,
+  unlockHidden,
   get index() {
     return slider.index;
   },
   get volumeMode() {
     return volumeMode;
+  },
+  get unlocked() {
+    return unlocked;
   }
 };

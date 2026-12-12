@@ -10,20 +10,38 @@ import "@applemusic-like-lyrics/core/style.css";
 /**
  * 初始化播放器：每一页的 #player 里各建一份背景 + 歌词组件。
  * 必须在幻灯片 DOM 生成之后调用。
+ *
+ * 隐藏页是解锁后才插入 DOM 的，所以额外暴露 createStage(host)，
+ * 由 slides.js 在解锁时为新的一页补一份背景 + 歌词组件
+ * （audio 的事件监听统一按 players 数组分发，新舞台会自动接上）。
  */
 export function initPlayer() {
-  const hosts = Array.from(document.querySelectorAll("#player"));
+  const players = [];
+  const audio = document.getElementById("audio");
+  window.isAudioPlaying = false; // 暴露给 Playwright
 
-  const players = hosts.map((host) => {
+  /**
+   * 给一个 #player 容器装上背景画布与歌词播放器。
+   * @param {HTMLElement} host
+   */
+  function createStage(host) {
     const background = BackgroundRender.new(MeshGradientRenderer);
     const lyricPlayer = new DomLyricPlayer();
     host.appendChild(background.getElement());
     host.appendChild(lyricPlayer.getElement());
-    return { background, lyricPlayer, host };
-  });
 
-  const audio = document.getElementById("audio");
-  window.isAudioPlaying = false; // 暴露给 Playwright
+    lyricPlayer.setCurrentTime(audio.currentTime * 1000, true);
+    if (!audio.paused) {
+      lyricPlayer.resume();
+      background.resume();
+    }
+
+    const stage = { background, lyricPlayer, host };
+    players.push(stage);
+    return stage;
+  }
+
+  Array.from(document.querySelectorAll("#player")).forEach(createStage);
 
   /* ---------------- 歌词 ---------------- */
   let lyricToken = 0;
@@ -101,5 +119,5 @@ export function initPlayer() {
     }
   });
 
-  return { players, audio, loadLyric, setAlbum };
+  return { players, audio, loadLyric, setAlbum, createStage };
 }

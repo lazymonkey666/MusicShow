@@ -124,3 +124,36 @@ export const TRACKS = [
     note: "《China-X》是徐梦圆「国风电子」系列里最出圈的一首，也让很多人第一次意识到：民乐不必被供在博物馆里，它可以在低音里跳舞。"
   }
 ];
+
+/* ---------------------------------------------------------------------------
+   隐藏曲目。
+
+   它不进入 TRACKS，因此封面上的「六首」、页码、导航点都不会数到它；
+   歌名 / 作者 / 专辑 / 封面 / 歌词全部从音频文件的 ID3 标签里读出来，
+   这一页只有在尾页被解锁之后才会由 slides.js 创建。
+   ------------------------------------------------------------------------- */
+export const HIDDEN_TRACK = {
+  id: "shiguang",
+  title: "拾光",
+  subtitle: "司凤版",
+  artist: "Wu & Sun",
+  album: "拾光(司凤版) · AI 生成",
+  year: "2026",
+  style: "EDM",
+  bpm: "126–132",
+  tag: "HIDDEN TRACK · AI 生成",
+  accent: "#f0c469",
+  cover: asset("covers/shiguang.jpg"),
+  src: asset("music/shiguang.mp3"),
+  lrc: asset("lyrics/shiguang.lrc"),
+  /* 1:53.74 第一段副歌落下，四踩底鼓 + 合成铜管一起抬起来 */
+  climax: 113.4,
+  climaxNote: "第一段副歌落下，四踩底鼓把整首歌托起来",
+  desc: "这一页不在节目单里。它是 AI 按一段 prompt 长出来的 EDM：砂纸一样的男中音、明亮的合成器拨弦、侧链推起的低频，126–132 BPM 的四踩底鼓。",
+  longDesc: "人声是这段 prompt 里写得最细的部分：烟熏过、带粗砾边缘的男中音主唱，叠录成双轨的人声，胸声喊出来的 ad-lib、假声短啸，以及一串接一串的 scat。它要的不是「唱得准」，而是「唱得糙」。\n\n编曲同样被规定得很死：明亮的合成器拨弦与合成铜管压在侧链泵动的贝斯上，鼓点干脆；开头只留三句 scat，靠上扬的扫频与 impact 直接砸进副歌 drop。旋律、断句与曲式沿用上传的原始歌曲，AI 只负责换成电子的骨架——歌名、作者、封面与歌词原本就在音频标签里，这一页只是把它们读了出来。",
+  note: "隐藏环节 · 想再看一遍：回到尾页敲下 shiguang，或连点三下「谢谢大家」。"
+};
+
+/* 生成这首曲子时用的 prompt，原样展示在隐藏页里 */
+export const HIDDEN_PROMPT =
+  "EDM; gruff smoky male baritone lead with stacked vocal doubles; bright synth-pluck arpeggios and synth brass over sidechained bass, punchy snare and crisp hi-hats; sidechain-pumped mix at a driving 126–132 BPM four-on-the-floor groove; short instrumental intro driven by rhythmic scat syllables and raw shout ad-libs, rising synth sweeps and impact-drop transitions into a big chorus drop; gritty raspy timbre, coarse gravelly edge, raw chest-voice ad-libs, falsetto yelps and rapid-fire scat runs. Short scat intro, three lines maximum. Single male lead only. Preserve the uploaded melody, phrasing and song structure.";
