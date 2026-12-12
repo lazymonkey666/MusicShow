@@ -1,3 +1,9 @@
+/* public/ 下的静态资源一律用 BASE_URL 拼，子路径部署（vite build --base=/xxx/）
+   时才会自动带上前缀，而不是跑到域名根。 */
+const asset = (path) => `${import.meta.env.BASE_URL}${path}`;
+
+
+
 /* 六首电子音乐的曲目数据 + 文案 */
 export const TRACKS = [
   {
@@ -9,9 +15,9 @@ export const TRACKS = [
     style: "Melodic Trap",
     tag: "MELODIC TRAP · 2016",
     accent: "#7fd4ff",
-    cover: "/covers/nevada.jpg",
-    src: "/music/nevada.mp3",
-    lrc: "/lyrics/nevada.lrc",
+    cover: asset("covers/nevada.jpg"),
+    src: asset("music/nevada.mp3"),
+    lrc: asset("lyrics/nevada.lrc"),
     /* 由音频能量分析得到：50.0s 贝斯与鼓组同时进场，第一段 Drop 落下 */
     climax: 50.0,
     climaxNote: "贝斯与鼓组同时进场，第一段 Drop 落下",
@@ -28,9 +34,9 @@ export const TRACKS = [
     style: "Glitch Hop",
     tag: "GLITCH HOP · 2016",
     accent: "#b98cff",
-    cover: "/covers/monody.jpg",
-    src: "/music/monody.mp3",
-    lrc: "/lyrics/monody.lrc",
+    cover: asset("covers/monody.jpg"),
+    src: asset("music/monody.mp3"),
+    lrc: asset("lyrics/monody.lrc"),
     /* 52.6s 失真贝斯第一次砸下，是全曲最有辨识度的 Drop */
     climax: 52.6,
     climaxNote: "失真贝斯第一次砸下，招牌 Drop 登场",
@@ -47,9 +53,9 @@ export const TRACKS = [
     style: "Electro Pop",
     tag: "ELECTRO POP · 2020",
     accent: "#8ec5ff",
-    cover: "/covers/endoftime.jpg",
-    src: "/music/endoftime.mp3",
-    lrc: "/lyrics/endoftime.lrc",
+    cover: asset("covers/endoftime.jpg"),
+    src: asset("music/endoftime.mp3"),
+    lrc: asset("lyrics/endoftime.lrc"),
     /* 50.9s 副歌整体抬升，低频与主音一起推满 */
     climax: 50.9,
     climaxNote: "副歌整体抬升，锯齿波主音推满",
@@ -66,8 +72,8 @@ export const TRACKS = [
     style: "Melodic House",
     tag: "MELODIC HOUSE · 2014",
     accent: "#7fe3d0",
-    cover: "/covers/higher.jpg",
-    src: "/music/higher.mp3",
+    cover: asset("covers/higher.jpg"),
+    src: asset("music/higher.mp3"),
     lrc: "",
     instrumental: true,
     /* 59.5s 第一段 Drop，钢琴动机被鼓组托起 */
@@ -86,9 +92,9 @@ export const TRACKS = [
     style: "Future Bass",
     tag: "FUTURE BASS · 2017",
     accent: "#ff9bc7",
-    cover: "/covers/fractures.jpg",
-    src: "/music/fractures.mp3",
-    lrc: "/lyrics/fractures.lrc",
+    cover: asset("covers/fractures.jpg"),
+    src: asset("music/fractures.mp3"),
+    lrc: asset("lyrics/fractures.lrc"),
     /* 96.4s 全曲低频最饱满的一段，Future Bass 的副歌炸开 */
     climax: 96.4,
     climaxNote: "全曲低频最饱满的一段，副歌炸开",
@@ -105,8 +111,8 @@ export const TRACKS = [
     style: "Chinese Future Bass",
     tag: "CHINESE FUTURE BASS · 2016",
     accent: "#ff8a6b",
-    cover: "/covers/chinax.jpg",
-    src: "/music/chinax.mp3",
+    cover: asset("covers/chinax.jpg"),
+    src: asset("music/chinax.mp3"),
     lrc: "",
     instrumental: true,
     instrumentalText: "这首没有人声，把注意力交给古筝与低频。",
