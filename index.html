@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>电子 · 六首</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #000; }
+
+    /* 右半屏容器（每一页各有一个） */
+    #player {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      background: #000;
+    }
+    #player canvas {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    /* 左侧固定专辑面板（歌词会为它让出 320px） */
+    .album-panel {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 320px;
+      height: 100vh;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 26px;
+      background: transparent;
+    }
+    .album-square {
+      width: 224px;
+      height: 224px;
+      border-radius: 14px;
+      object-fit: cover;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.62);
+      animation: coverFloat 9s ease-in-out infinite;
+    }
+    @keyframes coverFloat {
+      0%, 100% { transform: translateY(-6px) rotate(-0.6deg); }
+      50% { transform: translateY(6px) rotate(0.6deg); }
+    }
+    .song-info { color: #fff; text-align: center; max-width: 300px; }
+    .song-title { font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
+    .song-detail { font-size: 14px; font-weight: 300; color: rgba(255,255,255,.78); margin-top: 6px; }
+    .song-artist { font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: rgba(255,255,255,.5); margin-top: 8px; }
+
+    audio { display: none; }
+
+    .progress-bar {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: rgba(255,255,255,0.7);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 2px;
+      background: linear-gradient(to right, #ffffff50 0%, #ffffff50 0%, #55555550 0%, #55555550 100%);
+      outline: none;
+      transition: background 0.2s;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      transition: 0.1s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: #fff; border: none;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4); cursor: pointer;
+    }
+
+    .custom-controls {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      width: 70%;
+      max-width: 600px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 20px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(20px);
+      border-radius: 40px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .ctrl-btn {
+      background: none; border: none; color: #fff; font-size: 22px;
+      cursor: pointer; width: 36px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 50%; transition: background 0.2s;
+      flex: none;
+    }
+    .ctrl-btn:hover { background: rgba(255,255,255,0.15); }
+    .ctrl-btn:active { transform: scale(0.92); }
+    .time-display { min-width: 70px; text-align: center; letter-spacing: 0.5px; }
+  </style>
+  <link rel="stylesheet" href="src/deck.css">
+</head>
+<body data-page="home" data-volume="duck">
+  <!-- 页面由 src/slides.js 依据 src/tracks.js 生成：封面 + 6 首 + 谢谢大家 -->
+  <main class="deck" id="deck"></main>
+
+  <div class="custom-controls">
+    <button class="ctrl-btn" id="prevBtn" title="上一首" aria-label="上一首">
+      <svg class="ico ctrl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5.5v13L8.5 12z" fill="currentColor" stroke="none"/><path d="M6 5v14"/></svg>
+    </button>
+    <button class="ctrl-btn" id="playBtn" title="播放 / 暂停" aria-label="播放 / 暂停">
+      <svg class="ico ctrl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor" stroke="none"/></svg>
+    </button>
+
+    <div class="progress-bar">
+      <span class="time-display" id="current-time">0:00</span>
+      <div class="progress-track">
+        <input type="range" id="progress-slider" value="0" step="0.01">
+        <span class="climax-tick" id="climaxTick" title="高潮点" aria-hidden="true"></span>
+      </div>
+      <span class="time-display" id="total-time">0:00</span>
+    </div>
+
+    <button class="ctrl-btn" id="nextBtn" title="下一首" aria-label="下一首">
+      <svg class="ico ctrl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5.5v13L15.5 12z" fill="currentColor" stroke="none"/><path d="M18 5v14"/></svg>
+    </button>
+    <button class="ctrl-btn" id="debugBtn" title="歌词诊断" aria-label="歌词诊断">
+      <svg class="ico ctrl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+    </button>
+  </div>
+
+  <pre id="debugBox" style="position:fixed;right:16px;bottom:96px;z-index:1000;max-width:460px;max-height:60vh;overflow:auto;display:none;margin:0;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.82);border:1px solid rgba(255,255,255,.25);color:#b6f2c0;font:11px/1.5 Consolas,monospace;white-space:pre-wrap;"></pre>
+
+  <audio id="audio" controls></audio>
+
+  <script type="module" src="src/slides.js"></script>
+</body>
+</html>
