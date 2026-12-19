@@ -72,9 +72,9 @@ const orbitItems = TRACKS.map(
 const homePage = `
   <section class="slide cover-slide" data-kind="home" data-index="0" data-accent="${HOME_ACCENT}" data-active="true">
     <div class="cover-copy">
-      <div class="cover-kicker"><span></span> A SIX-TRACK SET · 电子音乐分享 Powered by Wu,Sun</div>
+      <div class="cover-kicker"><span></span> ELECTRONIC MUSIC　/　Wu &amp; Sun</div>
       <h1 class="cover-title">电子<span>·</span>六首</h1>
-      <p class="cover-lead">由Wu,Sun制作，从 Melodic Trap 到国风 Future Bass，<br>六首曲子，六种把情绪推到顶点的方式。</p>
+      <p class="cover-lead">从 Melodic Trap 到国风 Future Bass，<br>六首曲子，六种把情绪推到顶点的方式。</p>
       <div class="cover-actions">
         <button class="cover-start" type="button" data-go="1">开始聆听 ${icon("arrow")}</button>
         <span class="cover-hint"><i></i> 滚轮 / 空格 翻页</span>
@@ -265,6 +265,49 @@ const player = initPlayer();
 const leftBg = initLeftBackground({ preset: "tide", color: HOME_ACCENT });
 const audio = player.audio;
 audio.volume = DUCK_VOLUME;
+
+/* ------------------------------------------------------------ 音频预缓存
+   开启页面时先把所有曲目 fetch 成 Blob，全部就绪后再隐藏 loading。
+   track.src 被换成 blob: URL，播放器逻辑完全不用改。 */
+const ALL_TRACKS = [...TRACKS, HIDDEN_TRACK];
+function preloadAudio(tracks) {
+  const screen = document.getElementById("loading-screen");
+  const fill = document.getElementById("loader-fill");
+  const percent = document.getElementById("loader-percent");
+  let done = 0;
+  const total = tracks.length;
+  const setProgress = () => {
+    const pct = Math.round((done / total) * 100);
+    if (fill) fill.style.width = `${pct}%`;
+    if (percent) percent.textContent = `${pct}%`;
+  };
+  const finish = () => {
+    if (done < total) return;
+    if (screen) screen.classList.add("is-done");
+    if (window.__audioReadyResolve) window.__audioReadyResolve();
+  };
+  tracks.forEach((track) => {
+    fetch(track.src)
+      .then((res) => {
+        if (!res.ok) throw new Error(`${track.src} HTTP ${res.status}`);
+        return res.blob();
+      })
+      .then((blob) => {
+        track.src = URL.createObjectURL(blob);
+        done += 1;
+        setProgress();
+        finish();
+      })
+      .catch((err) => {
+        console.error("[预缓存] 失败，回退原地址：", track.src, err);
+        done += 1;
+        setProgress();
+        finish();
+      });
+  });
+}
+window.__audioReady = new Promise((resolve) => { window.__audioReadyResolve = resolve; });
+preloadAudio(ALL_TRACKS);
 
 /* ------------------------------------------------------------ 元素与状态 */
 let slides = Array.from(deck.querySelectorAll(".slide"));
@@ -847,17 +890,20 @@ let startPage = 0;
 if (params.get("page") === "thanks") startPage = LAST_PAGE;
 else if (startParam >= 1 && startParam <= TOTAL) startPage = startParam;
 
-if (params.get("hidden") === "1") {
-  unlockHidden({ jump: true, autoplay: false, silent: true });
-} else if (startPage > 0) {
-  slides.forEach((s, i) => {
-    s.dataset.active = i === startPage ? "true" : "false";
-  });
-  slider.index = startPage;
-  deck.scrollTop = slides[startPage].offsetTop;
-  updateIndexUI(startPage);
-  enterPage(startPage, { autoplay: false });
-}
+/* 等所有音频都缓存成 Blob 之后再初始化首屏，确保「先缓存、后播放」 */
+window.__audioReady.then(() => {
+  if (params.get("hidden") === "1") {
+    unlockHidden({ jump: true, autoplay: false, silent: true });
+  } else if (startPage > 0) {
+    slides.forEach((s, i) => {
+      s.dataset.active = i === startPage ? "true" : "false";
+    });
+    slider.index = startPage;
+    deck.scrollTop = slides[startPage].offsetTop;
+    updateIndexUI(startPage);
+    enterPage(startPage, { autoplay: false });
+  }
+});
 
 /* ============================================================
    歌词诊断：点控制条最右边的脉冲图标，或按 Shift + D

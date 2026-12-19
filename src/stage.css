@@ -1,0 +1,146 @@
+/* 唱片封套：各页沿用当前曲目的主题色 */
+:root { --accent: #9ce6ff; --text-faint: #ffffffa6; }
+.cover-slide, .thanks-slide {
+  background:
+    radial-gradient(ellipse at 76% 46%, #36679c42, transparent 51%),
+    radial-gradient(ellipse at 12% 100%, #5946a335, transparent 56%), #070912b8;
+}
+.cover-slide::before, .thanks-slide::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(#abbfff35 1px, transparent 1px) 0 0 / 24px 24px;
+  mask-image: radial-gradient(ellipse at 70% 50%, black, transparent 75%);
+}
+.cover-copy { padding-inline-end: 1vw; gap: clamp(16px, 3vh, 34px); }
+.cover-title { font-size: min(7.7vw, 14vh, 130px); line-height: 1.15; white-space: nowrap; }
+.cover-kicker, .thanks-kicker { color: var(--accent); letter-spacing: .2em; }
+.cover-kicker span {
+  height: 24px; background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 6px);
+  clip-path: polygon(0 40%, 20% 20%, 35% 35%, 54% 0, 74% 30%, 100% 18%, 100% 82%, 74% 70%, 54% 100%, 35% 65%, 20% 80%, 0 60%);
+}
+.cover-lead { color: #e2e6f2cf; letter-spacing: .03em; }
+.cover-start, .climax-btn { background: linear-gradient(115deg, white, var(--accent)); }
+.cover-start:hover { box-shadow: 0 10px 42px color-mix(in srgb, var(--accent) 25%, transparent); }
+.cover-hint, .cover-facts, .cover-stage-note, .thanks-note { color: #c6cde0bd; }
+.cover-facts { width: fit-content; flex-wrap: wrap; row-gap: 8px; }
+.cover-facts b { font-weight: 600; color: white; }
+
+/* 一圈公转配合反向自转，封面始终正向可读 */
+.cover-orbit {
+  --orbit-size: min(49vw, 77vh, 840px);
+  --radius: calc(var(--orbit-size) * .355);
+  --card: calc(var(--orbit-size) * .222);
+  transform: none;
+}
+.orbit-halo { display: none; }
+.cover-orbit::before, .cover-orbit::after {
+  content: ''; position: absolute; inset: 14.5%; border-radius: 50%;
+  border: 1px solid #b6dcff45; pointer-events: none;
+}
+.cover-orbit::after { inset: 1%; border: 1px dashed #b6dcff25; }
+.orbit-ring { animation: revolve 64s linear infinite; }
+.orbit-item {
+  --angle: calc(var(--i) * 60deg - 90deg);
+  transform: rotate(var(--angle)) translateX(var(--radius)) rotate(calc(-1 * var(--angle)));
+  animation: upright 64s linear infinite;
+  padding: 2px; transition: scale .45s var(--ease);
+}
+.orbit-item:hover { scale: 1.1; }
+.cover-stage:hover .orbit-item, .cover-slide:not([data-active='true']) :is(.orbit-ring,.orbit-item) { animation-play-state: paused; }
+@keyframes revolve { to { transform: rotate(1turn); } }
+@keyframes upright { to { rotate: -1turn; } }
+.orbit-core {
+  width: 39%; border-color: #b8dbff47;
+  background: radial-gradient(circle, #152136 0 34%, transparent 35%),
+    repeating-radial-gradient(circle, #ffffff0d 0 1px, transparent 1px 4px),
+    conic-gradient(from 20deg, #080c15, #36485e, #080c15 30%, #10121e 48%, #41435e, #080c15 82%);
+}
+.orbit-core b { font-size: calc(var(--orbit-size) * .075); font-weight: 600; }
+.orbit-core span { color: var(--accent); font-size: max(8px, calc(var(--orbit-size) * .014)); }
+
+/* 曲目页：紧凑的编号、分栏曲目信息，长解读保留阅读空间 */
+.slide--track { background: radial-gradient(ellipse at 12% 12%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 50%); }
+.slide--track .copy { min-width: 0; gap: clamp(12px, 2vh, 24px); overflow-y: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.slide--track .copy::-webkit-scrollbar { display: none; }
+.slide--track .copy > * { flex-shrink: 0; }
+.slide--track .copy .copy-index {
+  display: flex; align-items: center; gap: 12px; font: 600 19px/1.2 Consolas, monospace;
+  letter-spacing: .04em; color: var(--accent); -webkit-text-stroke: 0;
+}
+.copy-index::before { content: ''; width: 36px; height: 2px; background: currentColor; }
+.copy-index em { font-size: 13px; margin: 0; top: 0; }
+.copy-tag { color: var(--accent); padding: 0; border: none; background: none; }
+.copy-artist { margin: 0; font-weight: 500; }
+.copy-desc { color: #edf0f8df; text-wrap: pretty; }
+.copy-meta {
+  display: grid; grid-template-columns: 1fr 2.1fr 1fr 1fr; gap: 8px;
+  padding-block: 14px; border-block: 1px solid var(--line);
+}
+.copy-meta li { min-width: 0; padding: 0; border: 0; background: none; backdrop-filter: none; }
+.copy-meta b { font-size: clamp(14px, 1.1vw, 18px); overflow-wrap: anywhere; }
+.copy-meta li:last-child b { color: var(--accent); }
+.copy-note { border-color: var(--accent); color: #ffffffb5; }
+.slide-idx { gap: 6px; }
+.slide-idx button { height: 18px; background-clip: content-box; padding-block: 7px; }
+.slide-idx button:hover { background-clip: content-box; }
+.slide-idx button[aria-current='true'] { width: 42px; background: var(--accent) content-box; }
+.album-square { outline: 1px solid #ffffff38; outline-offset: -1px; }
+.song-artist { color: #ffffffb8; letter-spacing: .15em; }
+.thanks-slide { grid-template-columns: 1fr; grid-template-rows: 1fr; padding: 0; }
+.thanks-title { line-height: 1.2; background-image: linear-gradient(165deg, white 32%, var(--accent)); }
+
+/* 保留全局翻页器，收起每页的重复入口 */
+.slide-pager, .custom-controls .deck-pager:last-child,
+body:is([data-page='home'],[data-page='thanks']) .custom-controls > :not(.deck-pager) { display: none; }
+.custom-controls, .climax-dock {
+  bottom: 16px; border: 1px solid #ffffff24; border-radius: 22px;
+  background: #101522dc; backdrop-filter: blur(24px) saturate(1.3);
+  box-shadow: inset 0 1px #ffffff0c, 0 14px 40px #0005;
+}
+.custom-controls { padding: 8px 18px; gap: 3px 12px; }
+.custom-controls .time-display { min-width: 42px; font-variant-numeric: tabular-nums; }
+#playBtn { color: #08101d; background: var(--accent); transition: transform .25s var(--ease); }
+#playBtn:hover { transform: scale(1.08); }
+.ctrl-btn:disabled { opacity: .3; cursor: default; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (min-width: 901px) {
+  .slide--track { grid-template-rows: minmax(0, 1fr); }
+  .slide--track .copy { justify-content: safe center; scrollbar-width: none; padding-bottom: min(14vh, 110px); }
+  .custom-controls { left: 73%; width: min(48vw, 600px); }
+  body:is([data-page='home'],[data-page='thanks']) .custom-controls { left: 50%; }
+  .climax-dock { left: 5.4vw; bottom: 25px; }
+}
+@media (max-width: 900px) {
+  .cover-copy { padding: 42px 6vw 0; gap: 14px; }
+  .cover-title { font-size: min(17vw, 90px); }
+  .cover-stage { height: min(100vw, 55vh); min-height: 280px; margin-bottom: 68px; }
+  .cover-orbit { --orbit-size: min(89vw, 51vh); }
+  .cover-stage-note { display: none; }
+  .slide--track { padding-bottom: 172px; grid-template-columns: minmax(0, 1fr); }
+  .slide--track[data-intro='done'] .copy { padding-bottom: 0; }
+  .slide .amll-lyric-player { width: 100% !important; }
+  .custom-controls { width: calc(100% - 24px); padding: 8px; gap: 2px 4px; bottom: 10px; }
+  .climax-dock { flex-direction: row; justify-content: center; align-items: center; bottom: 100px; padding: 8px; }
+  .climax-orb { display: none; }
+}
+@media (max-width: 480px) {
+  .copy-meta { grid-template-columns: 1fr 2fr; row-gap: 14px; }
+  .cover-kicker, .cover-facts { letter-spacing: .1em; }
+  .climax-dock { flex-wrap: wrap; }
+  .custom-controls .ctrl-btn { width: 31px; }
+  .thanks-title { font-size: 16vw; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cover-slide[data-active='true'] .cover-orbit { animation: revealDisc 1.2s var(--ease) both; }
+  .slide[data-active='true'] .copy > *, .slide[data-active='true'] .thanks-inner > * { animation-name: rise; }
+  .slide[data-active='true'] .thanks-inner > * { animation-duration: .85s; animation-fill-mode: both; animation-timing-function: var(--ease); }
+  .thanks-inner > :nth-child(n+3) { animation-delay: .16s; }
+  .thanks-inner > :nth-child(n+5) { animation-delay: .3s; }
+  .slide[data-active='true'] .album-panel { animation: rise 1s var(--ease) both; }
+  .slide[data-active='true'] .copy > :nth-child(n+7) { animation-delay: .36s; }
+  @keyframes rise { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes revealDisc { from { opacity: 0; scale: .78; } to { opacity: 1; scale: 1; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-ring, .orbit-item, .album-square, .thanks-secret,
+  .slide--track[data-intro='done'] .copy-desc-long { animation: none; }
+}
